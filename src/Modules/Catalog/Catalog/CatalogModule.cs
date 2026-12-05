@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Catalog
@@ -12,5 +13,13 @@ namespace Catalog
             // services.AddScoped<ICatalogService, CatalogService>();
             return services;
         }
+        public static IApplicationBuilder UseCatalogModule(this IApplicationBuilder app)
+        {
+            // Configure your catalog module middleware here
+            // For example:
+            // app.UseMiddleware<CatalogMiddleware>();
+            return app;
+        }
+
     }
 }

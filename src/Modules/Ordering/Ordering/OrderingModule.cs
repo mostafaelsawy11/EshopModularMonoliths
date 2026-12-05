@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 
@@ -12,6 +13,13 @@ namespace Ordering
             // For example:
             // services.AddScoped<IOrderingService, OrderingService>();
             return services;
+        }
+        public static IApplicationBuilder UseOrderingModule(this IApplicationBuilder app)
+        {
+            // Configure your ordering module middleware here
+            // For example:
+            // app.UseMiddleware<OrderingMiddleware>();
+            return app;
         }
     }
 }

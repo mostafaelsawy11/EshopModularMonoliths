@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+﻿using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Basket
@@ -11,6 +12,13 @@ namespace Basket
             // For example:
             // services.AddScoped<IBasketService, BasketService>();
             return services;
+        }
+        public static IApplicationBuilder UseBasketModule(this IApplicationBuilder app)
+        {
+            // Configure your basket module middleware here
+            // For example:
+            // app.UseMiddleware<BasketMiddleware>();
+            return app;
         }
     }
 }
