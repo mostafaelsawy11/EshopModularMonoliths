@@ -12,6 +12,6 @@ namespace Catalog.Products.EventHandlers
             logger.LogInformation("Domain Event: {DomainEvent}", notification.GetType().Name);
             return Task.CompletedTask;
         }
-    {
+    
     }
 }

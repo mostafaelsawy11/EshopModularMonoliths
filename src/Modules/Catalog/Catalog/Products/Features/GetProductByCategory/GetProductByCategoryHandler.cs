@@ -1,10 +1,26 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using Catalog.Data;
+using Catalog.Products.Dtos;
+using Mapster;
+using Shared.CQRS;
 
 namespace Catalog.Products.Features.GetProductByCategory
 {
-    internal class GetProductByCategoryHandler
+    public record GetProductByCategoryQuery(string Category)
+        : IQuery<GetProductByCategoryResult>;
+    public record GetProductByCategoryResult(IEnumerable<ProductDto> Products);
+
+    internal class GetProductByCategoryHandler(CatalogDbContext dbContext)
+        : IQueryHandler<GetProductByCategoryQuery, GetProductByCategoryResult>
     {
+        public async Task<GetProductByCategoryResult> Handle(GetProductByCategoryQuery query, CancellationToken cancellationToken)
+        {
+            var products = await dbContext.Products.AsNoTracking()
+                .Where(p => p.Category.Contains(query.Category))
+                .OrderBy(p => p.Name)
+                .ToListAsync(cancellationToken);
+            var productsDtos = products.Adapt<List<ProductDto>>();
+            return new GetProductByCategoryResult(productsDtos);
+        }
+    
     }
 }
