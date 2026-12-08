@@ -11,5 +11,7 @@
     </None>
     <None Include="docker-compose.yml" />
     <None Include=".dockerignore" />
+    <None Include="Modules\Catalog\CatalogModule.cs" />
+    <None Include="Shared\Shared.csproj" />
   </ItemGroup>
 </Project>

@@ -1,6 +1,6 @@
 services:
-  api:
-    image: ${DOCKER_REGISTRY-}api
-    build:
-      context: .
-      dockerfile: Bootstrapper/Api/Dockerfile
+  eshopdb:
+    image: postgres:17
+volumes:
+  postgres-eshopdb:
+   

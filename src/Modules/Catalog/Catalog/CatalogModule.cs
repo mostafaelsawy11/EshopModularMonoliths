@@ -1,6 +1,12 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Catalog.Data;
+using Catalog.Data.Seed;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Data;
+using Shared.Data.Interceptors;
+using Shared.Data.Seed;
 
 namespace Catalog
 {
@@ -8,9 +14,36 @@ namespace Catalog
     {
         public static IServiceCollection AddCatalogModule(this IServiceCollection services, IConfiguration configuration)
         {
-            // Register your catalog module services here
-            // For example:
-            // services.AddScoped<ICatalogService, CatalogService>();
+
+            services.AddMediatR(config =>
+            {
+                config.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
+            });
+            //add data infrastructure services
+            var connectionString = configuration.GetConnectionString("Database");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException("Connection string 'Database' is not configured.");
+            }
+
+            var normalizedConnectionString = connectionString.Replace(
+                "Include Error Details=",
+                "Include Error Detail=",
+                StringComparison.OrdinalIgnoreCase);
+            var connectionStringBuilder = new Npgsql.NpgsqlConnectionStringBuilder(normalizedConnectionString)
+            {
+                IncludeErrorDetail = true
+            };
+            
+            services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+            services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
+            services.AddDbContext<CatalogDbContext>((sp,options)=>
+            {
+                options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+                options.UseNpgsql(connectionStringBuilder.ConnectionString);
+            });
+            services.AddScoped<IDataSeeder, CatalogDataSeeder>();
+
             return services;
         }
         public static IApplicationBuilder UseCatalogModule(this IApplicationBuilder app)
@@ -18,8 +51,10 @@ namespace Catalog
             // Configure your catalog module middleware here
             // For example:
             // app.UseMiddleware<CatalogMiddleware>();
+            app.UseMigrtion<CatalogDbContext>();
             return app;
         }
 
+       
     }
 }
