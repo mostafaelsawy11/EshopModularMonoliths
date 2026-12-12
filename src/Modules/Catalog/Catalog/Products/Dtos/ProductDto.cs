@@ -7,7 +7,7 @@ namespace Catalog.Products.Dtos
         List<string> Category,
         string Description,
         decimal Price,
-        string ImageFile
+        string ImagFile
 
         );
 }

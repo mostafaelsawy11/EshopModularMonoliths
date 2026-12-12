@@ -1,6 +1,7 @@
 ﻿
 using Catalog.Data;
 using Catalog.Products.Dtos;
+using Catalog.Products.Exceptions;
 using Mapster;
 using Shared.CQRS;
 
@@ -18,7 +19,7 @@ namespace Catalog.Products.Features.GetProductById
                 .SingleOrDefaultAsync(p => p.Id == query.Id, cancellationToken);
             if (product == null)
             {
-                throw new Exception($"Product with id {query.Id} not found");
+                throw new ProductNotFoundException(query.Id);
             }
             var productDto = product.Adapt<ProductDto>();
             return new GetProductByIdResult(productDto);

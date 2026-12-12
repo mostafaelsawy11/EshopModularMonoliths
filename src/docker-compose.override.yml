@@ -1,11 +1,18 @@
 services:
+  api:
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: 8080
+      ConnectionStrings__Database: "Host=eshopdb;Port=5432;Database=EShopDb;Username=postgres;Password=postgres;Include Error Detail=true"
+    ports:
+      - "8080:8080"
   eshopdb:
-     environment:
-       - POSTGRES_USER=postgres
-       - POSTGRES_PASSWORD=postgres
-       - POSTGRES_DB=EShopDb
-     restart: always
-     ports:
-       - "5432:5432"
-     volumes:
-       - postgres-eshopdb:/var/lib/postgresql/data/
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: EShopDb
+    restart: always
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-eshopdb:/var/lib/postgresql/data

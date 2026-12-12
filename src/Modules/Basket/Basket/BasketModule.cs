@@ -1,6 +1,12 @@
-﻿using Microsoft.AspNetCore.Builder;
+﻿using Basket.Data;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Data;
+using Shared.Data.Interceptors;
+
 
 namespace Basket
 {
@@ -8,9 +14,29 @@ namespace Basket
     {
         public static IServiceCollection AddBasketModule(this IServiceCollection services, IConfiguration configuration)
         {
-            // Register your basket module services here
-            // For example:
-            // services.AddScoped<IBasketService, BasketService>();
+            var connectionString = configuration.GetConnectionString("Database");
+            if (string.IsNullOrWhiteSpace(connectionString))
+            {
+                throw new InvalidOperationException("Connection string 'Database' is not configured.");
+            }
+
+            var normalizedConnectionString = connectionString.Replace(
+                "Include Error Details=",
+                "Include Error Detail=",
+                StringComparison.OrdinalIgnoreCase);
+            var connectionStringBuilder = new Npgsql.NpgsqlConnectionStringBuilder(normalizedConnectionString)
+            {
+                IncludeErrorDetail = true
+
+            };
+
+            services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
+            services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
+            services.AddDbContext<BasketDbContext>((sp, options) =>
+            {
+                options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
+                options.UseNpgsql(connectionStringBuilder.ConnectionString);
+            });
             return services;
         }
         public static IApplicationBuilder UseBasketModule(this IApplicationBuilder app)
@@ -18,6 +44,7 @@ namespace Basket
             // Configure your basket module middleware here
             // For example:
             // app.UseMiddleware<BasketMiddleware>();
+            app.UseMigrtion<BasketDbContext>();
             return app;
         }
     }
