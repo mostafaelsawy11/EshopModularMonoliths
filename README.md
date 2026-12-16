@@ -4,39 +4,40 @@ A modular-monolith e-commerce API built with **ASP.NET Core and .NET 10**. The a
 
 > This project is under active development. Configuration and infrastructure defaults are intended for local development, not production.
 
-## Features
+## What is implemented
 
-- **Catalog** - create, update, delete, retrieve, and page through products; retrieve products by category.
-- **Basket** - create and retrieve baskets, add or remove items, update item prices, and check out.
-- **Ordering** - create, retrieve, page through, and delete orders.
-- **Module integration** - MediatR-based command/query handling and integration events carried through MassTransit/RabbitMQ.
-- **Persistence** - PostgreSQL with Entity Framework Core; Redis-backed basket caching and an outbox processor.
-- **Cross-cutting services** - request validation, exception handling, structured logging, and Keycloak authentication/authorization.
+- **Catalog** - create, update, delete, and retrieve products; filter by category and page through results. Initial catalog data is seeded at startup when the catalog is empty.
+- **Basket** - create and retrieve a basket, add or remove items, and check out. Basket data is stored in PostgreSQL and cached through Redis. All basket HTTP endpoints require authentication.
+- **Ordering** - create, list, retrieve, and delete orders. Orders can be created through the order API or from a basket-checkout message.
+- **Cross-module events** - a product price change is published to RabbitMQ and handled by Basket to update matching basket item prices. Checkout is written to a PostgreSQL outbox before a background processor publishes it; Ordering consumes the event and creates an order.
+- **Shared request handling** - MediatR command/query handlers, FluentValidation pipeline behavior, shared exception handling, and Serilog request/application logging.
 
 ## Architecture
 
+This is a **single-process modular monolith**, not a set of independently deployed microservices. One ASP.NET Core host wires the modules together; each module owns its application and persistence code.
+
 ```text
-                         ASP.NET Core API
-                                |
-            +-------------------+-------------------+
-            |                   |                   |
-         Catalog              Basket             Ordering
-            |                   |                   |
-            +-------- Shared contracts ------------+
-                                |
-                PostgreSQL | Redis | RabbitMQ | Keycloak
+                    ASP.NET Core API host
+                             |
+       +---------------------+---------------------+
+       |                     |                     |
+    Catalog                Basket               Ordering
+       |                     |                     |
+       +---- contracts and integration events -----+
+                             |
+          PostgreSQL | Redis | RabbitMQ | Keycloak
 ```
 
-The modules live under `src/Modules`. The API bootstrapper composes them into one host; `src/Shared` contains common infrastructure, while `src/Shared.Contracts`, `src/Shared.Messaging`, and `src/Modules/Catalog/Catalog.Contracts` contain cross-module contracts and messaging types.
+Catalog, Basket, and Ordering use separate EF Core `DbContext` types and PostgreSQL schemas in the same configured database. `Shared.Contracts` contains CQRS contracts, `Catalog.Contracts` exposes catalog DTOs/queries used across modules, and `Shared.Messaging` contains integration events and RabbitMQ setup. These projects are compiled into the same application; they are not separately deployed services.
 
 ## Technology
 
-- C# / .NET 10 / ASP.NET Core Minimal APIs
-- Carter and MediatR
-- Entity Framework Core with PostgreSQL
+- C# and .NET 10 / ASP.NET Core Minimal APIs
+- Carter, MediatR, Mapster, and FluentValidation
+- Entity Framework Core with PostgreSQL and Npgsql
 - Redis distributed cache
 - MassTransit with RabbitMQ
-- Keycloak authentication
+- Keycloak authentication for basket endpoints
 - Serilog
 - Docker Compose
 
@@ -45,38 +46,50 @@ The modules live under `src/Modules`. The API bootstrapper composes them into on
 ### Prerequisites
 
 - .NET 10 SDK
-- Docker Desktop (or Docker Engine with the Compose plugin)
+- Docker Desktop or Docker Engine with the Compose plugin
 
-### Start the supporting services
+### Start local infrastructure
 
-From the repository root, start the local infrastructure defined in `src/docker-compose.yml`:
+From the repository root, start the backing services defined in `src/docker-compose.yml`:
 
 ```powershell
-cd src
+cd .\src
 docker compose up -d eshopdb distributedcache messagebus identity
 ```
 
-The compose configuration publishes PostgreSQL on `localhost:5432`, Redis on `localhost:6379`, RabbitMQ on `localhost:5672` (management UI on `http://localhost:15672`), and Keycloak on `http://localhost:9090`.
+The Compose override publishes PostgreSQL on `localhost:5432`, Redis on `localhost:6379`, RabbitMQ on `localhost:5672` (management UI on `http://localhost:15672`), and Keycloak on `http://localhost:9090`.
 
-### Configure and run the API
+### Configure the API
 
-Set local configuration for the services above before starting the API. Use .NET user secrets, environment variables, or an untracked development settings file for connection strings and identity-provider settings; do not commit real passwords, client secrets, or signing keys. The checked-in settings and compose credentials are development examples only.
-
-From the `src` directory, build and run the API:
+**The checked-in configuration is not a ready-to-run local profile.** Set a valid PostgreSQL connection string and configure Redis, RabbitMQ, and Keycloak for your local environment before launching the API. The Keycloak container starts without a project realm/client import; create and configure a realm/client that matches the API settings. For local development, store overrides with .NET user secrets rather than committing credentials. For example, from the repository root, store the complete valid connection string as a user secret; replace the placeholder with your local PostgreSQL connection string:
 
 ```powershell
-dotnet restore .\eshop-modular-monoliths.slnx
-dotnet build .\eshop-modular-monoliths.slnx
-dotnet run --project .\Bootstrapper\Api\Api.csproj
+dotnet user-secrets set "ConnectionStrings:Database" "<your-valid-local-PostgreSQL-connection-string>" --project .\src\Bootstrapper\Api\Api.csproj
+dotnet user-secrets set "ConnectionStrings:Redis" "localhost:6379" --project .\src\Bootstrapper\Api\Api.csproj
+dotnet user-secrets set "MessageBroker:Host" "amqp://localhost:5672" --project .\src\Bootstrapper\Api\Api.csproj
+dotnet user-secrets set "MessageBroker:UserName" "guest" --project .\src\Bootstrapper\Api\Api.csproj
+dotnet user-secrets set "MessageBroker:Password" "YOUR_LOCAL_RABBITMQ_PASSWORD" --project .\src\Bootstrapper\Api\Api.csproj
 ```
 
-The API is configured to listen on `http://localhost:8080` in the Docker Compose override. When running it directly with `dotnet run`, use the address printed by ASP.NET Core or configure `ASPNETCORE_URLS` as needed. Ensure the API's database, Redis, RabbitMQ, and Keycloak settings use addresses reachable from the API process. When the API itself runs in a container, use Compose service names (for example `eshopdb`, `distributedcache`, and `messagebus`) rather than `localhost` for other containers.
+Replace the example values with credentials matching your local services. Configure the `keycloak` settings in user secrets or environment variables to point to your Keycloak realm and client. Basket routes require a valid access token; the catalog and ordering routes are not marked as requiring authorization in the current endpoint code.
 
-The modules apply their EF Core migrations when the application starts. Basket and checkout endpoints require authentication; configure a working Keycloak realm and client before exercising protected routes.
+### Build and run
+
+From the repository root:
+
+```powershell
+dotnet restore .\src\eshop-modular-monoliths.slnx
+dotnet build .\src\eshop-modular-monoliths.slnx
+dotnet run --project .\src\Bootstrapper\Api\Api.csproj
+```
+
+The supplied `http` launch profile listens on `http://localhost:5000` (the `https` profile also uses `https://localhost:5050`). The Docker Compose override maps the API container to `http://localhost:8080`. When the API runs in a container, configure dependencies using Compose service names such as `eshopdb`, `distributedcache`, and `messagebus`; `localhost` inside a container refers to that container itself.
+
+At startup, each module applies its EF Core migrations. Catalog seed data is added if the catalog has no products. The solution currently contains no test project.
 
 ## API overview
 
-The API uses the following routes (request/response schemas are defined in the corresponding module endpoint files):
+Request/response schemas are defined in the corresponding module endpoint files. Every route under `/basket` requires authentication; the catalog and ordering endpoints currently do not declare authorization requirements.
 
 | Method | Route | Description |
 | --- | --- | --- |
@@ -87,10 +100,10 @@ The API uses the following routes (request/response schemas are defined in the c
 | `PUT` | `/products` | Update a product |
 | `DELETE` | `/products/{id}` | Delete a product |
 | `POST` | `/basket` | Create a basket (authenticated) |
-| `GET` | `/basket/{userName}` | Get a basket |
-| `POST` | `/basket/{userName}/items` | Add an item to a basket |
-| `DELETE` | `/basket/{userName}/items/{productId}` | Remove an item from a basket |
-| `DELETE` | `/basket/{userName}` | Delete a basket |
+| `GET` | `/basket/{userName}` | Get a basket (authenticated) |
+| `POST` | `/basket/{userName}/items` | Add an item (authenticated) |
+| `DELETE` | `/basket/{userName}/items/{productId}` | Remove an item (authenticated) |
+| `DELETE` | `/basket/{userName}` | Delete a basket (authenticated) |
 | `POST` | `/basket/checkout` | Check out a basket (authenticated) |
 | `GET` | `/orders` | List orders (supports pagination) |
 | `GET` | `/orders/{id}` | Get an order by ID |
@@ -103,13 +116,15 @@ The API uses the following routes (request/response schemas are defined in the c
 src/
 |-- Bootstrapper/Api/       ASP.NET Core application host
 |-- Modules/
-|   |-- Basket/             Basket and checkout module
-|   |-- Catalog/            Product catalog module and contracts
-|   `-- Ordering/           Order management module
-|-- Shared/                 Shared infrastructure and contracts
-|-- docker-compose.yml      Local infrastructure and API services
+|   |-- Basket/Basket/      Basket and checkout module
+|   |-- Catalog/            Catalog module and Catalog.Contracts
+|   `-- Ordering/Ordering/  Order management module
+|-- Shared/
+|   |-- Shared/             Common infrastructure and behaviors
+|   |-- Shared.Contracts/   CQRS interfaces
+|   `-- Shared.Messaging/   Integration events and RabbitMQ setup
+|-- docker-compose.yml      API and local infrastructure definitions
 `-- eshop-modular-monoliths.slnx
-postman/                    Postman resources
 ```
 
 ## Development notes
