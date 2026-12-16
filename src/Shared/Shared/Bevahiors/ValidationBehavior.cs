@@ -2,7 +2,7 @@
 using FluentValidation;
 using MediatR;
 using Microsoft.IdentityModel.Tokens;
-using Shared.CQRS;
+using Shared.Contracts.CQRS;
 
 namespace Shared.Bevahiors
 {

@@ -11,6 +11,7 @@ namespace Basket.Data
         { }
         public DbSet<ShoppingCart> shoppingCarts => Set<ShoppingCart>();
         public DbSet<ShoppingCartItem> shoppingCartItems => Set<ShoppingCartItem>();
+        public DbSet<OutboxMessage> outboxMessages => Set<OutboxMessage>();
 
         protected override void OnModelCreating(ModelBuilder builder)
         {

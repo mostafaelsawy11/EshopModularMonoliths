@@ -2,8 +2,8 @@
 using Basket.Basket.Dtos;
 using Basket.Basket.Models;
 using Basket.Data;
+using Basket.Data.Repository;
 using FluentValidation;
-using Shared.CQRS;
 
 namespace Basket.Basket.Features.CreateBasket
 {
@@ -18,14 +18,13 @@ namespace Basket.Basket.Features.CreateBasket
             RuleFor(x => x.ShoppingCart.UserName).NotEmpty().WithMessage("UserName Is Required");
         }
     }
-    internal class CreateBasketHandler(BasketDbContext dbContext)
+    internal class CreateBasketHandler(IBasketRepository repository)
         : ICommandHandler<CreateBasketCommand, CreateBasketRseult>
     {
         public async Task<CreateBasketRseult> Handle(CreateBasketCommand command, CancellationToken cancellationToken)
         {
             var shoppingCart = CreateNewBasket(command.ShoppingCart);
-            dbContext.shoppingCarts.Add(shoppingCart);
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await repository.CreateBasket(shoppingCart, cancellationToken);
             return new CreateBasketRseult(shoppingCart.Id);
         }
 

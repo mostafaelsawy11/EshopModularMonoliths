@@ -14,5 +14,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+  distributedcache:
+    image: "redis"
+  messagebus:
+    image: rabbitmq:management
+  identity:
+    image: quay.io/keycloak/keycloak:24.0.3
 volumes:
   postgres-eshopdb:

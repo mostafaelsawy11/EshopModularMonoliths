@@ -1,11 +1,12 @@
 ﻿
 using Basket.Basket.Dtos;
-using Basket.Basket.Exceptions;
-using Basket.Data;
+
+using Basket.Data.Repository;
+using Catalog.Contracts.Products.Features.GetProductById;
 using FluentValidation;
+using MediatR;
 using Microsoft.EntityFrameworkCore;
-using Shared.CQRS;
-using System.Security.Cryptography.X509Certificates;
+
 
 namespace Basket.Basket.Features.AddItemIntoBasket
 {
@@ -23,26 +24,22 @@ namespace Basket.Basket.Features.AddItemIntoBasket
 
         }
     }
-    internal class AddItemIntoBasketHandler(BasketDbContext dbContext)
+    internal class AddItemIntoBasketHandler(IBasketRepository repository,ISender sender)
         : ICommandHandler<AddItemInotBasketCommand, AddItemIntoBasketResult>
     {
         public async Task<AddItemIntoBasketResult> Handle(AddItemInotBasketCommand command, CancellationToken cancellationToken)
         {
-            var shoppingCart = await dbContext.shoppingCarts
-                .Include(x => x.Items)
-                .SingleOrDefaultAsync(x => x.UserName == command.UserName, cancellationToken);
-            if(shoppingCart is null)
-            {
-                throw new BasketNotFoundException(command.UserName);
-            }
+
+            var shoppingCart = await repository.GetBasket(command.UserName, true, cancellationToken);
+            var result = await sender.Send(new GetProductByIdQuery(command.ShoppingCartItem.ProductId));
             shoppingCart.AddItem(
                 command.ShoppingCartItem.ProductId,
                 command.ShoppingCartItem.Quantity,
                 command.ShoppingCartItem.Color,
-                command.ShoppingCartItem.Price,
-                command.ShoppingCartItem.ProductName
+                result.Product.Price,
+                result.Product.Name
                 );
-            await dbContext.SaveChangesAsync(cancellationToken);
+            await repository.SaveChangesAsync(command.UserName,cancellationToken);
             return new  AddItemIntoBasketResult(shoppingCart.Id);
         }
     }

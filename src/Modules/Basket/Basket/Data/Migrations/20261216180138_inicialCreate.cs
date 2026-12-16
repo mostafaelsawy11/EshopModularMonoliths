@@ -6,13 +6,33 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Basket.Data.Migrations
 {
     /// <inheritdoc />
-    public partial class InicialCreate : Migration
+    public partial class inicialCreate : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.EnsureSchema(
                 name: "basket");
+
+            migrationBuilder.CreateTable(
+                name: "outboxMessages",
+                schema: "basket",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Type = table.Column<string>(type: "text", nullable: false),
+                    Content = table.Column<string>(type: "text", nullable: false),
+                    OccuredOn = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    ProcessedOn = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedBy = table.Column<string>(type: "text", nullable: true),
+                    LastModified = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    LastModifiedBy = table.Column<string>(type: "text", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_outboxMessages", x => x.Id);
+                });
 
             migrationBuilder.CreateTable(
                 name: "shoppingCarts",
@@ -77,6 +97,10 @@ namespace Basket.Data.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropTable(
+                name: "outboxMessages",
+                schema: "basket");
+
             migrationBuilder.DropTable(
                 name: "shoppingCartItems",
                 schema: "basket");

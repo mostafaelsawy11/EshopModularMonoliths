@@ -18,13 +18,7 @@ namespace Catalog
         {
 
 
-            services.AddMediatR(config =>
-            {
-                config.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
-                config.AddOpenBehavior(typeof(ValidationBehavior<,>));
-                config.AddOpenBehavior(typeof(LoggingBevahior<,>));
-            });
-            services.AddValidatorsFromAssembly(Assembly.GetExecutingAssembly());
+           
             //add data infrastructure services
             var connectionString = configuration.GetConnectionString("Database");
             if (string.IsNullOrWhiteSpace(connectionString))

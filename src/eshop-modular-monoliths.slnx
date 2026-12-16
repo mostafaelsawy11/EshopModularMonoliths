@@ -1,19 +1,22 @@
 <Solution>
   <Folder Name="/Bootstrapper/">
-	<Project Path="Bootstrapper/Api/Api.csproj" />
+    <Project Path="Bootstrapper/Api/Api.csproj" />
   </Folder>
   <Folder Name="/Modules/" />
   <Folder Name="/Modules/Basket/">
-	<Project Path="Modules/Basket/Basket/Basket.csproj" />
+    <Project Path="Modules/Basket/Basket/Basket.csproj" />
   </Folder>
   <Folder Name="/Modules/Catalog/">
-	<Project Path="Modules/Catalog/Catalog/Catalog.csproj" />
+    <Project Path="Modules/Catalog/Catalog.Contracts/Catalog.Contracts.csproj" Id="ca7a0b4e-2301-4df0-9715-96d576ae2f4c" />
+    <Project Path="Modules/Catalog/Catalog/Catalog.csproj" />
   </Folder>
   <Folder Name="/Modules/Ordering/">
-	<Project Path="Modules/Ordering/Ordering/Ordering.csproj" />
+    <Project Path="Modules/Ordering/Ordering/Ordering.csproj" />
   </Folder>
   <Folder Name="/Shared/">
-	<Project Path="Shared/Shared/Shared.csproj" />
+    <Project Path="Shared/Shared.Contracts/Shared.Contracts.csproj" Id="54424ebe-1300-442c-9164-0f1a2b8eb85b" />
+    <Project Path="Shared/Shared.Messaging/Shared.Messaging.csproj" Id="e1d2876f-d692-43b5-bad2-4575248d2446" />
+    <Project Path="Shared/Shared/Shared.csproj" />
   </Folder>
   <Project Path="docker-compose.dcproj">
     <Build />

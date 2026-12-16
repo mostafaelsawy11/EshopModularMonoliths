@@ -1,4 +1,6 @@
 ﻿using Basket.Data;
+using Basket.Data.Processors;
+using Basket.Data.Repository;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -29,6 +31,9 @@ namespace Basket
                 IncludeErrorDetail = true
 
             };
+            services.AddScoped<IBasketRepository, BasketRepository>();
+            services.Decorate<IBasketRepository, CachedBasketRepository>();
+
 
             services.AddScoped<ISaveChangesInterceptor, AuditableEntityInterceptor>();
             services.AddScoped<ISaveChangesInterceptor, DispatchDomainEventsInterceptor>();
@@ -37,6 +42,7 @@ namespace Basket
                 options.AddInterceptors(sp.GetServices<ISaveChangesInterceptor>());
                 options.UseNpgsql(connectionStringBuilder.ConnectionString);
             });
+            services.AddHostedService<OutboxProcessor>();
             return services;
         }
         public static IApplicationBuilder UseBasketModule(this IApplicationBuilder app)

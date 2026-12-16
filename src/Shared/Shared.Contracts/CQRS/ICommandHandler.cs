@@ -1,9 +1,7 @@
 ﻿using MediatR;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
-namespace Shared.CQRS
+
+namespace Shared.Contracts.CQRS
 {
     public interface ICommandHandler<in TCommand> : IRequestHandler<TCommand, Unit>
         where TCommand : ICommand<Unit>

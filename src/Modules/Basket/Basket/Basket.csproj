@@ -14,14 +14,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\..\Shared\Shared.Messaging\Shared.Messaging.csproj" />
     <ProjectReference Include="..\..\..\Shared\Shared\Shared.csproj" />
+    <ProjectReference Include="..\..\Catalog\Catalog.Contracts\Catalog.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Basket\Eventhandlers\" />
-    <Folder Include="Basket\Features\CheckoutBasket\" />
-    <Folder Include="Basket\Features\RemoveItemPriceFromBasket\" />
-    <Folder Include="Basket\Features\UpdateItemPriceInBasket\" />
+    <Folder Include="Data\Migrations\" />
   </ItemGroup>
 
 </Project>

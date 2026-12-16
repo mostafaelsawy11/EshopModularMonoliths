@@ -1,10 +1,8 @@
 ﻿
 using Catalog.Data;
-using Catalog.Products.Dtos;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Logging;
-using Shared.CQRS;
 using System.Windows.Input;
 
 namespace Catalog.Products.Features.CreateProduct
